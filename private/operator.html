@@ -85,29 +85,126 @@
                 <div id="mirror-container"></div>
                 <div id="interactive-overlay"></div>
             </div>
-        </div>
-            <aside id="right-panel">
-            <div class="panel-section">
-                <h3>Payload Configuration</h3>
-                <label style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 8px; font-weight: 700; letter-spacing: 0.5px;">ENDPOINT DESTINATION</label>
-                <input id="inp-server-url" type="text" class="config-input" placeholder="http://192.168.1.X:3000">
-                <button id="btn-copy" class="btn-action" onclick="copyJsSnippet()">Copy Payload</button>
+	    </div>
 
-                <hr style="border: none; border-top: 1px solid #202024; margin: 15px 0;">
 
-                <input type="file" id="module-upload" accept=".js" style="display: none;">
-                <button id="btn-load-module" class="btn-action" style="margin-bottom: 0;" onclick="document.getElementById('module-upload').click()">Load Javascript Module</button>
-            </div>
+<aside id="right-panel">
 
-            <div class="terminal-container" style="flex: 1; margin-bottom: 0;">
-                <h3>Browser Console Shell</h3>
-                <div id="console-terminal" class="terminal-output"></div>
-                <div style="display: flex; margin-top: auto; border-top: 1px solid #202024; padding-top: 15px;">
-                    <span style="color: var(--accent-yellow); font-family: 'JetBrains Mono', monospace; padding-right: 8px; font-weight: bold;">></span>
-                    <input id="cmd-input" type="text" placeholder="Execute JS on target..." style="flex: 1; background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; outline: none;">
+    <!-- PAYLOAD CONFIGURATION BOX -->
+    <div class="panel-section">
+
+        <h3>Payload Configuration</h3>
+
+        <label
+            for="inp-server-url"
+            style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 8px; font-weight: 700; letter-spacing: 0.5px;"
+        >
+            ENDPOINT DESTINATION
+        </label>
+
+        <input
+            id="inp-server-url"
+            type="text"
+            class="config-input"
+            placeholder="Endpoint URL"
+            autocomplete="off"
+        >
+
+        <button
+            id="btn-copy"
+            class="btn-action"
+            type="button"
+            onclick="copyJsSnippet()"
+        >
+            Copy Payload
+        </button>
+
+    </div>
+
+    <!-- MODULE LIBRARY BOX -->
+    <div class="panel-section">
+
+
+
+            <div class="module-library-header">
+                <div>
+                    <h3>Module Library</h3>
+                    <p>Browse and configure research modules.</p>
                 </div>
+
             </div>
-        </aside>
+
+            <div
+                id="module-tree"
+                class="module-tree"
+                aria-live="polite"
+            >
+                <p>Loading modules...</p>
+            </div>
+
+
+
+    </div>
+
+    <!-- BROWSER CONSOLE BOX -->
+    <div class="terminal-container" style="flex: 1; margin-bottom: 0;">
+
+        <h3>Browser Console Shell</h3>
+
+        <div
+            id="console-terminal"
+            class="terminal-output"
+            aria-live="polite"
+        ></div>
+
+        <div style="display: flex; margin-top: auto; border-top: 1px solid #202024; padding-top: 15px;">
+
+            <span style="color: var(--accent-yellow); font-family: 'JetBrains Mono', monospace; padding-right: 8px; font-weight: bold;">
+                &gt;
+            </span>
+
+            <input
+                id="cmd-input"
+                type="text"
+                placeholder="Console input"
+                aria-label="Console input"
+                style="flex: 1; background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; outline: none;"
+            >
+
+        </div>
+
+    </div>
+
+</aside>
+
+
+<!-- MODULE CONFIGURATION DIALOG -->
+
+
+<dialog id="module-dialog" class="module-dialog">
+
+    <div class="module-dialog-header">
+        <div>
+            <h3 id="module-dialog-title">Module</h3>
+            <p id="module-dialog-description"></p>
+        </div>
+
+        <button id="module-dialog-close" type="button">×</button>
+    </div>
+
+    <div id="module-dialog-fields"></div>
+
+    <div id="module-dialog-error" role="alert"></div>
+
+
+    <div class="module-dialog-footer">
+        <button id="module-copy" type="button">Deliver</button>
+    </div>
+
+</dialog>
+
+
+
     </main>
 
     <div id="history-modal">

@@ -764,3 +764,346 @@ a:hover {
     color: var(--accent-hover);
 }
 
+/* MODULE LIBRARY */
+
+.module-library {
+    background: #111914;
+    border: 1px solid #29382c;
+    border-radius: 8px;
+    padding: 14px;
+    color: #e8eee8;
+}
+
+.module-library-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.module-library-header h3 {
+    margin: 0;
+    color: #a3ff12;
+}
+
+.module-library-header p {
+    margin: 5px 0 0;
+    color: #89968b;
+    font-size: 12px;
+}
+
+.module-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.module-category {
+    border-top: 1px solid #29382c;
+    padding-top: 9px;
+}
+
+.module-category-title {
+    color: #a3ff12;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 5px;
+}
+
+.module-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px;
+    margin: 3px 0;
+    border-radius: 5px;
+    cursor: default;
+    color: #dce5dc;
+    font-size: 13px;
+}
+
+.module-entry:hover {
+    background: #1b291e;
+}
+
+.module-entry small {
+    color: #849186;
+}
+
+/* MODULE DIALOG */
+
+.module-dialog {
+    width: min(460px, calc(100% - 32px));
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #111914;
+    color: #e8eee8;
+    border: 1px solid #29382c;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.module-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+}
+
+.module-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.module-dialog-header h3 {
+    color: #a3ff12;
+    margin: 0;
+}
+
+.module-dialog-header p {
+    color: #89968b;
+    font-size: 13px;
+}
+
+.module-config-field {
+    margin-bottom: 16px;
+}
+
+.module-config-field label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+}
+
+.module-config-field input,
+.module-config-field select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px;
+    color: #e8eee8;
+    background: #090d0a;
+    border: 1px solid #29382c;
+    border-radius: 5px;
+}
+
+.module-config-field input:focus,
+.module-config-field select:focus {
+    outline: 1px solid #a3ff12;
+}
+
+.module-field-description {
+    color: #89968b;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+
+/* Module configuration dialog */
+.module-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(520px, calc(100vw - 32px));
+    max-width: 520px;
+    max-height: min(80vh, 700px);
+    overflow-y: auto;
+
+    background: #111914;
+    color: #e8f0e9;
+    border: 1px solid #29382C;
+    border-radius: 12px;
+    padding: 24px;
+
+    box-shadow:
+        0 20px 70px rgba(0, 0, 0, 0.65),
+        0 0 25px rgba(163, 255, 18, 0.07);
+}
+
+.module-dialog[open] {
+    display: block;
+}
+
+.module-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(5px);
+}
+
+.module-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.module-dialog-header h3 {
+    margin: 0 0 8px;
+    color: #A3FF12;
+}
+
+.module-dialog-header p {
+    margin: 0;
+    color: #9aa89b;
+    font-size: 0.85rem;
+}
+
+#module-dialog-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+#module-dialog-fields label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+#module-dialog-fields input,
+#module-dialog-fields select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 12px;
+    background: #090D0A;
+    color: #e8f0e9;
+    border: 1px solid #29382C;
+    border-radius: 6px;
+    outline: none;
+}
+
+#module-dialog-fields input:focus,
+#module-dialog-fields select:focus {
+    border-color: #A3FF12;
+}
+
+.module-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid #29382C;
+}
+
+#module-launch {
+    padding: 11px 22px;
+    background: #A3FF12;
+    color: #090D0A;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#module-launch:hover {
+    background: #C5FF69;
+}
+
+
+#module-dialog-error {
+    color: #ff7777;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+#module-result {
+    background: #050805;
+    border: 1px solid #29382c;
+    padding: 12px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    font-size: 11px;
+    margin-top: 15px;
+}
+
+.module-code-section {
+    margin-top: 24px;
+}
+
+.module-code-section h4 {
+    color: #A3FF12;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+}
+
+.module-code-section pre {
+    background: #050805;
+    border: 1px solid #29382C;
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #A3FF12;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    min-height: 65px;
+}
+
+#module-copy {
+    background: #A3FF12;
+    color: #090D0A;
+    border: none;
+    border-radius: 6px;
+    padding: 11px 20px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#module-copy:hover {
+    background: #C5FF69;
+}
+
+
+/* MODULE LIBRARY - CURRENT CONTROLS */
+
+.module-entry {
+    cursor: pointer;
+}
+
+.module-entry:hover {
+    border-left: 2px solid var(--accent-primary);
+}
+
+#module-dialog-close {
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    border-radius: 5px;
+    padding: 3px 10px;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+#module-dialog-close:hover {
+    color: var(--accent-danger);
+    border-color: var(--accent-danger);
+}
+
+#module-validate {
+    padding: 11px 22px;
+    background: var(--accent-primary);
+    color: var(--bg-base);
+    border: none;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#module-validate:hover {
+    background: var(--accent-hover);
+}
+
+#module-validate:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#module-code-preview {
+    display: block;
+    color: var(--accent-primary);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

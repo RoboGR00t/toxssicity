@@ -197,6 +197,374 @@ function requireAuth(req, res, next) {
     return res.redirect('/login');
 }
 
+// ==========================================
+// TOXSSICITY MODULE LIBRARY
+// ==========================================
+
+
+const modulesDir = path.join(__dirname, 'modules');
+
+function isValidModuleId(id) {
+    return typeof id === 'string' &&
+        /^[a-z0-9-]+$/.test(id);
+}
+
+
+
+function getModuleList() {
+    console.log('[MODULES] Scanning directory:', modulesDir);
+
+    if (!fs.existsSync(modulesDir)) {
+        console.error('[MODULES] Directory does not exist:', modulesDir);
+        return [];
+    }
+
+    const modules = [];
+    const supportedTypes = ['text', 'number', 'boolean', 'select'];
+
+    try {
+        const categories = fs.readdirSync(modulesDir, {
+            withFileTypes: true
+        });
+
+        for (const categoryEntry of categories) {
+            if (!categoryEntry.isDirectory()) continue;
+
+            const category = categoryEntry.name;
+            const categoryPath = path.join(modulesDir, category);
+
+            const moduleEntries = fs.readdirSync(categoryPath, {
+                withFileTypes: true
+            });
+
+            for (const moduleEntry of moduleEntries) {
+                if (!moduleEntry.isDirectory()) continue;
+
+                const moduleId = moduleEntry.name;
+
+                if (!isValidModuleId(moduleId)) {
+                    console.warn('[MODULES] Invalid module ID:', moduleId);
+                    continue;
+                }
+
+                const modulePath = path.join(categoryPath, moduleId);
+                const configPath = path.join(modulePath, 'config.json');
+                const scriptPath = path.join(modulePath, 'module.js');
+
+                if (
+                    !fs.existsSync(configPath) ||
+                    !fs.existsSync(scriptPath)
+                ) {
+                    console.warn('[MODULES] Missing module files:', moduleId);
+                    continue;
+                }
+
+                try {
+                    const config = JSON.parse(
+                        fs.readFileSync(configPath, 'utf8')
+                    );
+
+                    if (
+                        typeof config.name !== 'string' ||
+                        typeof config.description !== 'string' ||
+                        typeof config.version !== 'string' ||
+                        !Array.isArray(config.config)
+                    ) {
+                        console.warn('[MODULES] Invalid metadata:', moduleId);
+                        continue;
+                    }
+
+                    if (
+                        config.category !== undefined &&
+                        config.category !== category
+                    ) {
+                        console.warn('[MODULES] Category mismatch:', moduleId);
+                        continue;
+                    }
+
+                    const fieldNames = new Set();
+                    let validConfig = true;
+
+                    for (const field of config.config) {
+                        if (
+                            !field ||
+                            typeof field.name !== 'string' ||
+                            !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(field.name) ||
+                            fieldNames.has(field.name) ||
+                            !supportedTypes.includes(field.type)
+                        ) {
+                            validConfig = false;
+                            break;
+                        }
+
+                        fieldNames.add(field.name);
+
+                        if (
+                            field.type === 'select' &&
+                            (
+                                !Array.isArray(field.options) ||
+                                field.options.length === 0 ||
+                                !field.options.every(option =>
+                                    option &&
+                                    typeof option.value === 'string'
+                                )
+                            )
+                        ) {
+                            validConfig = false;
+                            break;
+                        }
+                    }
+
+                    if (!validConfig) {
+                        console.warn(
+                            '[MODULES] Invalid config fields:',
+                            moduleId
+                        );
+                        continue;
+                    }
+
+                    // Read the original file for catalogue metadata.
+                    const template = fs.readFileSync(
+                        scriptPath,
+                        'utf8'
+                    );
+
+                    modules.push({
+                        id: moduleId,
+                        category,
+                        name: config.name,
+                        description: config.description,
+                        version: config.version,
+                        config: config.config,
+                        template
+                    });
+
+                    console.log(
+                        '[MODULES] Discovered:',
+                        category,
+                        '/',
+                        moduleId
+                    );
+
+                } catch (error) {
+                    console.error(
+                        '[MODULES] Could not read module:',
+                        modulePath,
+                        error.message
+                    );
+                }
+            }
+        }
+    } catch (error) {
+        console.error('[MODULES] Directory scan failed:', error);
+    }
+
+    console.log(`[MODULES] Total discovered: ${modules.length}`);
+
+    return modules;
+}
+
+
+// List available modules.
+app.get('/api/modules', requireAuth, (req, res) => {
+    res.json({
+        modules: getModuleList()
+    });
+});
+
+function validateModuleConfig(definitions, suppliedValues) {
+    if (
+        !suppliedValues ||
+        typeof suppliedValues !== 'object' ||
+        Array.isArray(suppliedValues)
+    ) {
+        return {
+            valid: false,
+            error: 'Invalid configuration.'
+        };
+    }
+
+    const allowedNames = new Set(
+        definitions.map(field => field.name)
+    );
+
+    // Reject unexpected fields.
+    for (const key of Object.keys(suppliedValues)) {
+        if (!allowedNames.has(key)) {
+            return {
+                valid: false,
+                error: `Unknown configuration field: ${key}`
+            };
+        }
+    }
+
+    const result = {};
+
+    for (const field of definitions) {
+        const value = suppliedValues[field.name];
+
+        if (value === undefined) {
+            if (field.required) {
+                return {
+                    valid: false,
+                    error: `${field.label || field.name} is required.`
+                };
+            }
+
+            if (field.default !== undefined) {
+                result[field.name] = field.default;
+            }
+
+            continue;
+        }
+
+        switch (field.type) {
+            case 'text': {
+                if (typeof value !== 'string') {
+                    return {
+                        valid: false,
+                        error: `${field.label} must be text.`
+                    };
+                }
+
+                const maxLength = Number.isInteger(field.maxLength)
+                    ? Math.min(field.maxLength, 1000)
+                    : 200;
+
+                if (value.length > maxLength) {
+                    return {
+                        valid: false,
+                        error: `${field.label} is too long.`
+                    };
+                }
+
+                if (field.required && !value.trim()) {
+                    return {
+                        valid: false,
+                        error: `${field.label} is required.`
+                    };
+                }
+
+                result[field.name] = value;
+                break;
+            }
+
+            case 'number': {
+                if (
+                    typeof value !== 'number' ||
+                    !Number.isFinite(value)
+                ) {
+                    return {
+                        valid: false,
+                        error: `${field.label} must be a number.`
+                    };
+                }
+
+                if (field.min !== undefined && value < field.min) {
+                    return {
+                        valid: false,
+                        error: `${field.label} is below its minimum.`
+                    };
+                }
+
+                if (field.max !== undefined && value > field.max) {
+                    return {
+                        valid: false,
+                        error: `${field.label} exceeds its maximum.`
+                    };
+                }
+
+                result[field.name] = value;
+                break;
+            }
+
+            case 'boolean': {
+                if (typeof value !== 'boolean') {
+                    return {
+                        valid: false,
+                        error: `${field.label} must be true or false.`
+                    };
+                }
+
+                result[field.name] = value;
+                break;
+            }
+
+            case 'select': {
+                const options = Array.isArray(field.options)
+                    ? field.options.map(option => option.value)
+                    : [];
+
+                if (!options.includes(value)) {
+                    return {
+                        valid: false,
+                        error: `Invalid selection for ${field.label}.`
+                    };
+                }
+
+                result[field.name] = value;
+                break;
+            }
+
+            default:
+                return {
+                    valid: false,
+                    error: `Unsupported field type: ${field.type}`
+                };
+        }
+    }
+
+    return {
+        valid: true,
+        values: result
+    };
+}
+
+app.post(
+    '/api/modules/:id/config',
+    requireAuth,
+    (req, res) => {
+        const moduleId = req.params.id;
+
+        if (!isValidModuleId(moduleId)) {
+            return res.status(400).json({
+                error: 'Invalid module ID.'
+            });
+        }
+
+        const module = getModuleList().find(
+            item => item.id === moduleId
+        );
+
+        if (!module) {
+            return res.status(404).json({
+                error: 'Module not found.'
+            });
+        }
+
+        const validation = validateModuleConfig(
+            module.config,
+            req.body
+        );
+
+        if (!validation.valid) {
+            return res.status(400).json({
+                error: validation.error
+            });
+        }
+
+        return res.json({
+            success: true,
+            module: {
+                id: module.id,
+                name: module.name,
+                version: module.version
+            },
+            configuration: validation.values
+        });
+    }
+);
+
 // LOGOUT
 app.get('/logout', (req, res) => {
     req.session.destroy((err) => {

@@ -1,0 +1,13 @@
+{
+  "name": "Clickfix",
+  "description": "Clickfix delivery.",
+  "version": "0.1.0",
+  "config": [
+    {
+      "name": "PAYLOAD",
+      "label": "Powershell Payload ...",
+      "type": "text",
+      "required": true
+    }
+  ]
+}

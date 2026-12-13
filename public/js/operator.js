@@ -228,34 +228,7 @@ socket.on('admin-js-result', (data) => {
     }
 });
 
-// --- JS MODULE DEPLOYMENT LOGIC ---
-const moduleUpload = document.getElementById('module-upload');
 
-moduleUpload.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return; 
-
-    if (!currentTargetId) {
-        logSys("Cannot deploy module: No target session selected.", "danger");
-        moduleUpload.value = ''; 
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = function(event) {
-        const fileContent = event.target.result;
-        logCmd(`Deploying module: ${file.name}...`, 'highlight');
-        socket.emit('admin-execute-js', { targetClientId: currentTargetId, code: fileContent });
-        moduleUpload.value = ''; 
-    };
-    
-    reader.onerror = function() {
-        logSys(`Failed to read file: ${file.name}`, 'danger');
-        moduleUpload.value = '';
-    };
-
-    reader.readAsText(file);
-});
 
 // --- HISTORY MODAL FUNCTIONS ---
 function openHistory() {
@@ -488,4 +461,287 @@ loadScript('${serverURL}/ext-deps/js/rrweb.min.js', function() {
 
 
 }
+
+// ==========================================
+// TOXSSICITY MODULE LIBRARY
+// ==========================================
+
+
+(() => {
+    const tree = document.getElementById('module-tree');
+
+    const dialog = document.getElementById('module-dialog');
+    const dialogTitle = document.getElementById('module-dialog-title');
+    const dialogDescription = document.getElementById('module-dialog-description');
+    const dialogFields = document.getElementById('module-dialog-fields');
+    const dialogError = document.getElementById('module-dialog-error');
+    const dialogClose = document.getElementById('module-dialog-close');
+
+    const copyButton = document.getElementById('module-copy');
+    const codePreview = document.getElementById('module-code-preview');
+
+    if (!tree || !dialog || !copyButton) {
+        console.error('[MODULES] Required HTML elements are missing.');
+        return;
+    }
+
+    let selectedModule = null;
+
+    // API REQUEST
+
+    async function apiRequest(url, options = {}) {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            ...options,
+            headers: {
+                ...(options.body ? {
+                    'Content-Type': 'application/json'
+                } : {}),
+                ...options.headers
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Request failed.');
+        }
+
+        return data;
+    }
+
+    // LOAD MODULES
+
+    async function loadModules() {
+        tree.replaceChildren();
+
+        const loading = document.createElement('p');
+        loading.textContent = 'Loading modules...';
+        tree.appendChild(loading);
+
+        try {
+            const response = await apiRequest('/api/modules');
+            const modules = response.modules || [];
+
+            tree.replaceChildren();
+
+            if (!modules.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'No modules found.';
+                tree.appendChild(empty);
+                return;
+            }
+
+            const grouped = {};
+
+            modules.forEach(module => {
+                if (!grouped[module.category]) {
+                    grouped[module.category] = [];
+                }
+
+                grouped[module.category].push(module);
+            });
+
+            Object.keys(grouped).sort().forEach(category => {
+                const categoryElement = document.createElement('div');
+                categoryElement.className = 'module-category';
+
+                const categoryTitle = document.createElement('div');
+                categoryTitle.className = 'module-category-title';
+                categoryTitle.textContent = `▾ ${category}`;
+
+                categoryElement.appendChild(categoryTitle);
+
+                grouped[category].forEach(module => {
+                    const entry = document.createElement('div');
+                    entry.className = 'module-entry';
+                    entry.title = 'Double-click to configure';
+
+                    const name = document.createElement('span');
+                    name.textContent = `▸ ${module.name}`;
+
+                    const version = document.createElement('small');
+                    version.textContent = `v${module.version}`;
+
+                    entry.append(name, version);
+
+                    entry.addEventListener('dblclick', () => {
+                        openModule(module);
+                    });
+
+                    categoryElement.appendChild(entry);
+                });
+
+                tree.appendChild(categoryElement);
+            });
+
+        } catch (error) {
+            tree.replaceChildren();
+
+            const message = document.createElement('p');
+            message.textContent = `Unable to load modules: ${error.message}`;
+
+            tree.appendChild(message);
+            console.error('[MODULES]', error);
+        }
+    }
+
+    // OPEN MODULE CONFIGURATION
+
+	function openModule(module) {
+		selectedModule = module;
+
+		dialogTitle.textContent = module.name;
+		dialogDescription.textContent = module.description;
+
+		dialogError.textContent = '';
+		dialogFields.innerHTML = '';
+
+		module.config.forEach(field => {
+		    const wrapper = document.createElement('div');
+		    wrapper.className = 'module-config-field';
+
+		    const label = document.createElement('label');
+		    label.textContent = field.label || field.name;
+		    wrapper.appendChild(label);
+
+		    let input;
+
+		    if (field.type === 'boolean') {
+		        input = document.createElement('input');
+		        input.type = 'checkbox';
+		        input.checked = field.default ?? false;
+		    } else if (field.type === 'select') {
+		        input = document.createElement('select');
+
+		        (field.options || []).forEach(option => {
+		            const optionElement = document.createElement('option');
+		            optionElement.value = option.value;
+		            optionElement.textContent = option.label;
+		            input.appendChild(optionElement);
+		        });
+
+		        input.value = field.default ?? '';
+		    } else {
+		        input = document.createElement('input');
+		        input.type = 'text';
+		        input.value = field.default ?? '';
+		        input.placeholder = field.placeholder || '';
+		    }
+
+		    input.dataset.fieldName = field.name;
+			input.dataset.fieldType = field.type;
+			input.required = Boolean(field.required);
+		    wrapper.appendChild(input);
+
+		    if (field.description) {
+		        const description = document.createElement('small');
+		        description.textContent = field.description;
+		        wrapper.appendChild(description);
+		    }
+
+		    dialogFields.appendChild(wrapper);
+		});
+
+		dialog.showModal();
+	}
+           
+
+    // COLLECT CONFIGURATION
+
+    function collectConfiguration() {
+        const values = {};
+
+        const inputs = dialogFields.querySelectorAll('[data-field-name]');
+
+        for (const input of inputs) {
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                throw new Error('Please check the required configuration fields.');
+            }
+
+            const name = input.dataset.fieldName;
+            const type = input.dataset.fieldType;
+
+            if (type === 'boolean') {
+                values[name] = input.checked;
+            } else if (type === 'number') {
+                values[name] = input.value === ''
+                    ? null
+                    : Number(input.value);
+            } else {
+                values[name] = input.value;
+            }
+        }
+
+        return values;
+    }
+
+	function escapeSingleQuotedString(value) {
+		return String(value)
+		    .replace(/\\/g, '\\\\')
+		    .replace(/'/g, "\\'")
+		    .replace(/\r/g, '\\r')
+		    .replace(/\n/g, '\\n')
+		    .replace(/\u2028/g, '\\u2028')
+		    .replace(/\u2029/g, '\\u2029');
+	}
+
+
+	async function copyModule() {
+		if (!selectedModule) return;
+
+		dialogError.textContent = '';
+
+		try {
+		    const template = selectedModule.template;
+
+		    if (typeof template !== 'string' || !template.trim()) {
+		        throw new Error('Module JavaScript is empty or unavailable.');
+		    }
+
+		    const values = collectConfiguration();
+
+		    // Replace template placeholders with configuration values
+		    const javascript = template.replace(
+		        /\{\{(\w+)\}\}/g,
+		        (match, key) => {
+		            if (values[key] === undefined) {
+		                throw new Error(`Missing configuration value: ${key}`);
+		            }
+
+		            return String(values[key]);
+		        }
+		    );
+
+			if (!currentTargetId) {
+				logSys("Cannot deploy module: No target session selected.", "danger");
+				return;
+			}
+
+
+			socket.emit('admin-execute-js', { targetClientId: currentTargetId, code: javascript });
+			dialog.close();	
+
+		} catch (error) {
+		    dialogError.textContent = error.message;
+		    console.error('[MODULES]', error);
+		}
+	}
+
+
+
+    // EVENT LISTENERS
+
+    dialogClose.addEventListener('click', () => {
+        dialog.close();
+    });
+
+    copyButton.addEventListener('click', copyModule);
+
+    // INITIAL LOAD
+
+    loadModules();
+
+})();
 
